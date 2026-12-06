@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open in Pinpoint</title>
+<style>
+  body { font-family: system-ui, sans-serif; background: #FFF4D6; color: #111; margin: 0; padding: 24px; }
+  main { max-width: 420px; margin: 10vh auto 0; border: 3px solid #111; background: #fff; padding: 20px; box-shadow: 6px 6px 0 #111; }
+  a.button { display: block; text-align: center; margin-top: 16px; padding: 14px; background: #FFD43B; border: 3px solid #111; color: #111; font-weight: 900; text-transform: uppercase; text-decoration: none; }
+  p { line-height: 1.4; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Pinpoint</h1>
+  <p id="msg">Opening the report in the Pinpoint app&hellip;</p>
+  <a id="open" class="button" href="#" hidden>Open in the app</a>
+  <p><small>Don't have the app? Install Pinpoint from the Play Store, then open this link again.</small></p>
+</main>
+<script>
+  // Hosted as a plain static page. It only reads an id from the address and hands it to the app.
+  var id = new URLSearchParams(location.search).get('id') || '';
+  var valid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+  var msg = document.getElementById('msg');
+  var btn = document.getElementById('open');
+  if (!valid) {
+    msg.textContent = 'This link is not valid.';
+  } else {
+    var link = 'intent://report/' + id + '#Intent;scheme=pinpoint;package=za.co.pinpoint;end';
+    btn.href = link;
+    btn.hidden = false;
+    setTimeout(function () { location.href = link; }, 300);
+  }
+</script>
+</body>
+</html>
