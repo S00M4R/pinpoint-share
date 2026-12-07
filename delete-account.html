@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Delete your Pinpoint account</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://js.hcaptcha.com https://*.hcaptcha.com; style-src 'self' 'unsafe-inline' https://*.hcaptcha.com; frame-src https://*.hcaptcha.com; connect-src https://*.supabase.co https://*.hcaptcha.com; img-src 'self' data: https://*.hcaptcha.com; base-uri 'none'; form-action 'none'">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav><a href="index.html">Pinpoint</a><a href="privacy.html">Privacy policy</a><a href="terms.html">Terms of use</a></nav>
+<main>
+  <h1>Delete your Pinpoint account</h1>
+  <p>You can delete your account and everything that belongs to it, without installing the app. You can also do it inside the app under <strong>Account &rarr; Delete my account</strong>.</p>
+
+  <h2>What will be deleted</h2>
+  <ul>
+    <li>Your account and email address.</li>
+    <li>All reports you posted, with their photos.</li>
+    <li>Your confirmations and votes, blocks, alert area, notification settings and device tokens.</li>
+  </ul>
+  <p><strong>This cannot be undone.</strong> Anything you saved on your phone but have not sent (reports waiting for a connection) stays on the phone until you uninstall the app.</p>
+
+  <p id="notConfigured" class="note hidden">This page has not been set up yet. The site owner needs to fill in the three values at the top of the page script.</p>
+
+  <section id="stepEmail">
+    <h2>1. Confirm it's you</h2>
+    <p>We email you a one-time code, the same way you sign in to the app.</p>
+    <label for="email">Email address you use for Pinpoint</label>
+    <input id="email" type="email" autocomplete="email" inputmode="email" maxlength="254">
+    <div id="captcha" style="margin-top:14px"></div>
+    <button id="sendCode">Send me a code</button>
+  </section>
+
+  <section id="stepCode" class="hidden">
+    <h2>2. Enter the code</h2>
+    <label for="code">Code from the email</label>
+    <input id="code" type="text" autocomplete="one-time-code" inputmode="numeric" maxlength="10">
+    <button id="verify">Verify</button>
+  </section>
+
+  <section id="stepDelete" class="hidden">
+    <h2>3. Delete</h2>
+    <p>Signed in as <strong id="who"></strong>.</p>
+    <label for="confirm">Type <strong>DELETE</strong> to confirm</label>
+    <input id="confirm" type="text" autocomplete="off" maxlength="10">
+    <button id="remove" class="danger" disabled>Delete my account permanently</button>
+  </section>
+
+  <p id="status" role="status" aria-live="polite"></p>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
+<script src="https://js.hcaptcha.com/1/api.js?render=explicit" async defer></script>
+<script>
+  // ---- Fill these in before uploading. All three are PUBLIC values (the same ones the app ships with).
+  var SUPABASE_URL = 'https://solvcxhycqhuyzuoohfe.supabase.co';            // e.g. https://abcdefgh.supabase.co
+  var SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_6UN3J1lBbogqnDHmvRFCOg_QlSGt0c7'; // starts with sb_publishable_
+  var HCAPTCHA_SITEKEY = '417e13e8-8046-4744-8242-4458397a1e16';    // leave as is if you do not use hCaptcha
+  // ----
+
+  var BUCKET = 'report-photos';
+  var configured = /^https:\/\//.test(SUPABASE_URL) && /^sb_publishable_/.test(SUPABASE_PUBLISHABLE_KEY);
+  var useCaptcha = /^[0-9a-f-]{36}$/i.test(HCAPTCHA_SITEKEY);
+  var $ = function (id) { return document.getElementById(id); };
+  var statusEl = $('status');
+
+  function say(text, isError) {
+    statusEl.textContent = text;
+    statusEl.className = isError ? 'error' : '';
+  }
+
+  if (!configured) {
+    $('notConfigured').classList.remove('hidden');
+    $('stepEmail').classList.add('hidden');
+  } else {
+    // Nothing is stored in the browser: the sign-in only lives while this page is open.
+    var client = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+    });
+    var captchaToken = null;
+    var email = '';
+
+    if (useCaptcha) {
+      var tries = 0;
+      var waitForCaptcha = setInterval(function () {
+        if (window.hcaptcha || ++tries > 50) {
+          clearInterval(waitForCaptcha);
+          if (window.hcaptcha) {
+            window.hcaptcha.render('captcha', {
+              sitekey: HCAPTCHA_SITEKEY,
+              callback: function (token) { captchaToken = token; },
+              'expired-callback': function () { captchaToken = null; }
+            });
+          } else {
+            say('The security check could not load. Check your connection and reload.', true);
+          }
+        }
+      }, 100);
+    }
+
+    $('sendCode').addEventListener('click', function () {
+      email = $('email').value.trim().toLowerCase();
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return say('Enter a valid email address.', true);
+      if (useCaptcha && !captchaToken) return say('Please complete the security check.', true);
+      $('sendCode').disabled = true;
+      say('Sending…');
+      var options = { shouldCreateUser: false };
+      if (captchaToken) options.captchaToken = captchaToken;
+      client.auth.signInWithOtp({ email: email, options: options }).then(function (res) {
+        if (res.error) {
+          $('sendCode').disabled = false;
+          if (window.hcaptcha) { window.hcaptcha.reset(); captchaToken = null; }
+          // Same message whether or not the email has an account, so this page cannot be used to look people up.
+          return say('We could not send a code. Check the address and try again in a minute.', true);
+        }
+        $('stepEmail').classList.add('hidden');
+        $('stepCode').classList.remove('hidden');
+        say('If that address has a Pinpoint account, a code is on its way.');
+      });
+    });
+
+    $('verify').addEventListener('click', function () {
+      var code = $('code').value.replace(/\s+/g, '');
+      if (!/^[0-9]{6,10}$/.test(code)) return say('Enter the numbers from the email.', true);
+      $('verify').disabled = true;
+      say('Checking…');
+      client.auth.verifyOtp({ email: email, token: code, type: 'email' }).then(function (res) {
+        $('verify').disabled = false;
+        if (res.error || !res.data || !res.data.session) return say('That code did not work. Check it and try again.', true);
+        $('who').textContent = email;
+        $('stepCode').classList.add('hidden');
+        $('stepDelete').classList.remove('hidden');
+        say('');
+      });
+    });
+
+    $('confirm').addEventListener('input', function () {
+      $('remove').disabled = $('confirm').value.trim() !== 'DELETE';
+    });
+
+    $('remove').addEventListener('click', function () {
+      $('remove').disabled = true;
+      say('Deleting… please keep this page open.');
+      // Same steps as the app: remove the reports, delete their photos, then delete the account.
+      client.rpc('prepare_account_deletion').then(function (res) {
+        if (res.error) throw res.error;
+        var paths = Array.isArray(res.data) ? res.data : [];
+        var chain = Promise.resolve();
+        for (var i = 0; i < paths.length; i += 100) {
+          (function (batch) {
+            chain = chain.then(function () {
+              return client.storage.from(BUCKET).remove(batch).then(function (r) { if (r.error) throw r.error; });
+            });
+          })(paths.slice(i, i + 100));
+        }
+        return chain;
+      }).then(function () {
+        return client.rpc('delete_my_account');
+      }).then(function (res) {
+        if (res.error) throw res.error;
+        return client.auth.signOut({ scope: 'local' });
+      }).then(function () {
+        $('stepDelete').classList.add('hidden');
+        say('Your account and its data have been deleted. You can close this page.');
+      }).catch(function () {
+        $('remove').disabled = false;
+        say('Something went wrong and your account was not fully deleted. Please try again.', true);
+      });
+    });
+  }
+</script>
+</body>
+</html>
