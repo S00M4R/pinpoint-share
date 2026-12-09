@@ -170,7 +170,7 @@ The map has "Hide resolved" and "Last 7 days" filters and a place search (Mapbox
 
 **Offline.** If a report can't be sent because there is no connection, it is saved on the phone (the photo is shrunk to 1280 px and stored with it) and sent automatically: when the app opens, when it returns to the front, and every 45 s while something is waiting. Up to 3 reports per person can wait. Sending is safe to repeat because report ids are chosen on the phone and `create_report` ignores a repeat of the same id. Reports that the server rejects are retried 3 times and then dropped with a message. Saved reports only ever go out under the account that created them.
 
-**Timeline.** Migration `20261207000000_timeline.sql` records reported / confirmed by 3, 10 and 25 people / in progress / resolved / reopened for every report (existing reports are backfilled). Events never name anyone, and hiding or moderation actions are not recorded.
+**Timeline.** Migration `20261207000000_timeline.sql` records reported / confirmed by 3, 10 and 25 people / in progress / resolved / reopened for every report (existing reports are backfilled). Events never name anyone, and hiding or moderation actions are not recorded.  
 
 ## Sharing, official responders and the weekly summary
 
