@@ -27,7 +27,7 @@
   if (!valid) {
     msg.textContent = 'This link is not valid.';
   } else {
-    var link = 'intent://report/' + id + '#Intent;scheme=pinpoint;package=za.co.pinpoint;end';
+    var link = 'intent://report/' + id + '#Intent;scheme=pinpoint;package=za.co.pinpointapp;end';
     btn.href = link;
     btn.hidden = false;
     setTimeout(function () { location.href = link; }, 300);
